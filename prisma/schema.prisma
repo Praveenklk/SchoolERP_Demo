@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  PRINCIPAL
+  TEACHER
+  STUDENT
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role
+
+  // Normal user (teacher/student) link to school
+  schoolId  Int?
+  school    School?  @relation("UserSchool", fields: [schoolId], references: [id])
+
+  // Principal of a school
+  principalOf School? @relation("SchoolPrincipal")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  teacherProfile  Teacher?
+  studentProfile  Student?
+}
+
+model School {
+  id          Int      @id @default(autoincrement())
+  name        String
+  address     String
+
+  // Link to principal
+  principalId Int      @unique
+  principal   User     @relation("SchoolPrincipal", fields: [principalId], references: [id])
+
+  // Normal users (teachers/students)
+  users       User[]   @relation("UserSchool")
+
+  teachers    Teacher[]
+  students    Student[]
+  classes     Class[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Teacher {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  user      User     @relation(fields: [userId], references: [id])
+  schoolId  Int
+  school    School   @relation(fields: [schoolId], references: [id])
+  classes   Class[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Class {
+  id        Int      @id @default(autoincrement())
+  name      String
+  section   String
+  teacherId Int
+  teacher   Teacher  @relation(fields: [teacherId], references: [id])
+  schoolId  Int
+  school    School   @relation(fields: [schoolId], references: [id])
+  students  StudentClass[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Student {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  user      User     @relation(fields: [userId], references: [id])
+  schoolId  Int
+  school    School   @relation(fields: [schoolId], references: [id])
+  classes   StudentClass[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StudentClass {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  student   Student  @relation(fields: [studentId], references: [id])
+  classId   Int
+  class     Class    @relation(fields: [classId], references: [id])
+
+  @@unique([studentId, classId])
+}
